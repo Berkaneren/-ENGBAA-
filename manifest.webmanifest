@@ -1,8 +1,8 @@
 {
-  "name": "90 Günde İngilizce",
+  "name": "İngilizce A1 → C2",
   "short_name": "İngilizce",
   "id": "./",
-  "description": "Türkçe açıklamalı 90 günlük İngilizce programı: kelime, gramer, dikte, okuma, yazma ve tekrar kartları",
+  "description": "Türkçe açıklamalı A1'den C2'ye 4 seviyeli İngilizce programı: kelime, gramer, dikte, okuma, yazma ve tekrar kartları",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

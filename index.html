@@ -231,10 +231,15 @@ body.hide .tr.show{filter:none}
 .donebar button{background:var(--y);color:var(--ony);--sh:var(--y2)}
 .pager{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
 .pager button{background:var(--card);--sh:var(--line)}
+.scw{grid-column:1/-1;background:var(--soft);border-radius:18px;padding:6px 8px}
+.sc{display:block;width:100%;height:auto;max-height:160px}
+.vzw{background:var(--card);margin:0 14px 14px;border-radius:16px;padding:10px 8px}
+.box .vzw{margin:10px 0 0}
+.vz{display:block;width:100%;height:auto;max-height:340px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:var(--deep);color:var(--y);font-weight:900;font-size:18px;padding:10px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
-@media(max-width:560px){.dcard{grid-template-columns:1fr}.ring{position:absolute;right:28px;margin-top:-6px;width:76px;height:76px}.dcard{position:relative}.dcard h2{padding-right:80px}.ring b{font-size:18px}}
+@media(max-width:560px){.dcard{grid-template-columns:1fr}.ring{position:absolute;right:20px;top:18px;width:70px;height:70px}.dcard{position:relative}.dcard h2,.dcard .k{padding-right:84px}.ring b{font-size:18px}}
 </style>
 <main class="wrap" id="day"></main>
 <div id="toast"></div><canvas id="cf"></canvas>
@@ -1267,6 +1272,130 @@ const SYL=[
 ["C2 Final","C2","Program sonu: ustalık değerlendirmesi"]
 ].map(a=>({t:a[0],lv:a[1],f:a[2]}));
 
+const VZ=(()=>{
+const C={o:'var(--o)',t:'var(--t)',y:'var(--y)',d:'var(--deep)',k:'#cdbb98',w:'#fff',r:'#e5484d',g:'#2fa36b'};
+const TC={o:'#fff',t:'#fff',d:'#fff',r:'#fff',g:'#fff',y:'var(--ony)',k:'#16181d',w:'#16181d'};
+const e=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const F=(c)=>`style="fill:${C[c]||c}"`;
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" style="fill:${o.c||'var(--ink)'};font:${o.w||800} ${o.s||22}px Nunito,sans-serif">${e(s)}</text>`;
+const wrap=(s,m)=>{const w=String(s).split(' ');const L=[];let c='';w.forEach(x=>{if((c+' '+x).trim().length>m&&c){L.push(c);c=x}else c=(c+' '+x).trim()});if(c)L.push(c);return L};
+const svg=(h,body,lbl)=>`<svg class="vz" viewBox="0 0 640 ${h}" role="img" aria-label="${e(lbl||'Şema')}">${body}</svg>`;
+const R={
+tl(items){const X=v=>320+v*270;let b=`<line x1="30" y1="96" x2="610" y2="96" style="stroke:var(--mute)" stroke-width="4" stroke-linecap="round"/><path d="M600 86 L616 96 L600 106" style="fill:var(--mute)"/>`+T(40,162,'GEÇMİŞ',{a:'start',s:16,c:'var(--mute)'})+T(600,162,'GELECEK',{a:'end',s:16,c:'var(--mute)'})+`<line x1="320" y1="70" x2="320" y2="122" style="stroke:var(--deep)" stroke-width="4"/>`+T(320,162,'ŞİMDİ',{s:16,c:'var(--deep)'});
+ const LT=(x,y,t)=>{let a='middle';if(x>470){a='end';x=Math.min(x+24,624)}else if(x<170){a='start';x=Math.max(x-24,16)}return T(x,y,t,{s:19,a})};
+ items.forEach(it=>{const k=it[0];
+  if(k==='dot'||k==='flag'||k==='rep'){const[,a,lab,pos,col]=it;const c=C[col||'o'];
+   if(k==='dot'){b+=`<circle cx="${X(a)}" cy="96" r="12" style="fill:${c};stroke:var(--card)" stroke-width="3"/>`+LT(X(a),pos==='b'?130:66,lab)}
+   if(k==='rep'){a.forEach(v=>b+=`<circle cx="${X(v)}" cy="96" r="8" style="fill:${c}"/>`);b+=LT(X((a[0]+a[a.length-1])/2),pos==='b'?130:66,lab)}
+   if(k==='flag'){const x=X(a);b+=`<line x1="${x}" y1="96" x2="${x}" y2="40" style="stroke:${c}" stroke-width="4"/><path d="M${x} 40 L${x+34} 49 L${x} 58Z" style="fill:${c}"/>`+LT(x,30,lab)}}
+  else{const[,a,bb,lab,pos,col]=it;const c=C[col||'o'];const x1=X(a),x2=X(bb);
+   if(k==='range')b+=`<rect x="${x1}" y="88" width="${x2-x1}" height="16" rx="8" style="fill:${c}" opacity=".9"/>`;
+   if(k==='wave'){let p=`M${x1} 96`;for(let x=x1;x<=x2;x+=6)p+=` L${x} ${96+Math.sin((x-x1)/7)*9}`;b+=`<path d="${p}" fill="none" style="stroke:${c}" stroke-width="5" stroke-linecap="round"/>`}
+   b+=LT((x1+x2)/2,pos==='b'?132:68,lab)}
+ });return svg(172,b,'Zaman çizgisi')},
+chips(rows){let b='',y=14;rows.forEach(r=>{const cs=r.c||r;const lab=r.l;let widths=cs.map(c=>Math.max(54,c[0].length*11.5+30));const gap=10,tot=widths.reduce((a,b)=>a+b,0)+gap*(cs.length-1)+(lab?78:0);let x=(640-tot)/2;
+ if(lab){b+=T(x+30,y+32,lab,{s:18,c:'var(--mute)'});x+=78}
+ cs.forEach((c,i)=>{b+=`<rect x="${x}" y="${y}" width="${widths[i]}" height="44" rx="14" ${F(c[1]||'o')}/>`+T(x+widths[i]/2,y+29,c[0],{s:20,c:TC[c[1]||'o']});x+=widths[i]+gap});y+=58});
+ return svg(y+6,b,'Cümle yapısı')},
+pyr(lv){let b='';const H=62;lv.forEach((l,i)=>{const top=14+i*H,w1=170+i*150,w2=170+(i+1)*150;const x1=320-w1/2,x2=320+w1/2,x3=320+w2/2,x4=320-w2/2;b+=`<path d="M${x1} ${top} L${x2} ${top} L${x3} ${top+H-6} L${x4} ${top+H-6}Z" ${F(['y','t','o'][i])}/>`+T(320,top+26,l[0],{s:24,w:900,c:TC[['y','t','o'][i]]})+T(320,top+48,l[1],{s:16,w:700,c:TC[['y','t','o'][i]]})});return svg(14+lv.length*H+8,b,'Piramit')},
+light(it){let b=`<rect x="40" y="10" width="96" height="${it.length*84+12}" rx="30" ${F('d')}/>`;it.forEach((t,i)=>{const y=58+i*84;b+=`<circle cx="88" cy="${y}" r="32" style="fill:${{r:'#e5484d',y:'#f2b544',g:'#2fa36b'}[t[0]]}"/>`+T(160,y-4,t[1],{a:'start',s:24,w:900})+T(160,y+24,t[2],{a:'start',s:17,w:700,c:'var(--mute)'})});return svg(it.length*84+30,b,'Trafik ışığı')},
+therm(it){let b=`<rect x="90" y="20" width="30" height="300" rx="15" style="fill:var(--soft)"/><rect x="90" y="20" width="30" height="300" rx="15" ${F('o')} opacity=".85"/>`;it.forEach(t=>{const y=320-t[0]*3;b+=`<line x1="80" y1="${y}" x2="150" y2="${y}" style="stroke:var(--deep)" stroke-width="4"/>`+T(70,y+7,t[0]+'%',{a:'end',s:18})+T(165,y+7,t[1],{a:'start',s:21,w:800})});return svg(340,b,'Ölçek')},
+bars(it){let b='';it.forEach((t,i)=>{const y=14+i*54;b+=T(200,y+30,t[0],{a:'end',s:20})+`<rect x="214" y="${y+6}" width="${t[1]*3.9}" height="34" rx="10" ${F(['k','t','o','y'][i%4])}/>`});return svg(it.length*54+20,b,'Karşılaştırma')},
+ladder(it){let b='';const n=it.length,sw=600/n;it.forEach((t,i)=>{const h=40+i*36,x=20+i*sw;b+=`<rect x="${x}" y="${200-h}" width="${sw-8}" height="${h}" rx="10" ${F(['k','y','t','o','d'][i%5])}/>`;wrap(t,13).forEach((ln,j)=>b+=T(x+(sw-8)/2,200-h-14-(wrap(t,13).length-1-j)*20,ln,{s:16}))});return svg(212,b,'Merdiven')},
+flow(it){const n=it.length,bw=(620-(n-1)*22)/n;let b='';it.forEach((t,i)=>{const x=10+i*(bw+22);const ls=wrap(t,Math.max(8,Math.floor(bw/11)));const col=['o','t','y','d','k'][i%5];b+=`<rect x="${x}" y="14" width="${bw}" height="96" rx="16" ${F(col)}/>`;const mw=Math.max(...ls.map(l=>l.length)),fs=Math.min(17,Math.floor((bw-10)/(mw*.58)));ls.slice(0,3).forEach((ln,j)=>b+=T(x+bw/2,62-(ls.slice(0,3).length-1)*10+j*21,ln,{s:fs,c:TC[col]}));if(i<n-1)b+=`<path d="M${x+bw+4} 62 L${x+bw+18} 62 M${x+bw+12} 55 L${x+bw+18} 62 L${x+bw+12} 69" fill="none" style="stroke:var(--mute)" stroke-width="3.5" stroke-linecap="round"/>`});return svg(124,b,'Akış')},
+vs(L,Rr){const box=(x,col,d)=>{let s=`<rect x="${x}" y="10" width="280" height="150" rx="20" ${F(col)}/>`+T(x+140,46,d[0],{s:21,w:900,c:TC[col]});d.slice(1).forEach((ln,j)=>s+=T(x+140,82+j*28,ln,{s:17,w:700,c:TC[col]}));return s};return svg(170,box(10,'o',L)+box(350,'t',Rr)+T(320,96,'≠',{s:34,w:900}),'Karşılaştırma')}
+};
+const V={
+1:['chips',[[['I','d'],['am','o'],['an engineer.','k']],[['He / She / It','d'],['is','o'],['busy.','k']],[['You / We / They','d'],['are','o'],['colleagues.','k']]]],
+2:['chips',[[['I / You / We / They','d'],['work','t']],[['He / She / It','d'],['works','o']],[['go → goes','y'],['have → has','y'],['do → does','y']]]],
+3:['chips',[[['Do','o'],['you','d'],['work?','k']],[['Does','o'],['she','d'],['work?','k']],[['She','d'],["doesn't",'r'],['work.','k']]]],
+4:['pyr',[['AT','9:00 · noon · night'],['ON','Monday · 12 March'],['IN','May · 2026 · the morning']]],
+5:['tl',[['rep',[-.85,-.55,-.25,.25,.55,.85],'I work (her gün)'],['wave',-.12,.12,"I'm working (şu an)",'b','t']]],
+6:['chips',[[['There is','o'],['a lab.','k']],[['There are','t'],['three lines.','k']],[['Is there','y'],['a canteen?','k']]]],
+7:['vs',['Sayılabilir','many · a few','How many?','pallets, trucks'],['Sayılamaz','much · a little','How much?','water, information']],
+8:['tl',[['dot',-.6,'yesterday: worked'],['dot',-.3,'stopped','b','t']]],
+9:['chips',[[['go','k'],['went','o'],['gone','t']],[['buy','k'],['bought','o'],['bought','t']],[['take','k'],['took','o'],['taken','t']]]],
+10:['chips',[{l:'TR',c:[['Ben','d'],['raporu','k'],['yazdım','o']]},{l:'EN',c:[['I','d'],['wrote','o'],['the report','k']]},{l:'?',c:[['Where','y'],['do','o'],['you','d'],['work?','k']]}]],
+11:['tl',[['flag',.45,'going to: plan'],['dot',.15,"I'll get it! (anlık)",'b','t']]],
+12:['bars',[['cheap',38],['cheaper',62],['the cheapest',100]]],
+13:['ladder',['Can you…?','Could you…?','Could you possibly…?','Would it be possible…?']],
+14:['light',[['r',"mustn't","Yasak! Yapma."],['y','should','Tavsiye: yapsan iyi olur.'],['g',"don't have to",'Gerek yok, serbest.']]],
+15:['tl',[['dot',-.85,'?'],['dot',-.55,'?'],['dot',-.25,'?'],['range',-.9,0,"I've visited… (hayatım boyunca)",'b','t']]],
+16:['tl',[['flag',-.65,'since 2021','','t'],['range',-.65,0,'for 5 years','b']]],
+17:['flow',['This is …','I\'m calling about …','Could you …?','Thanks for calling']],
+18:['flow',['Dear …','I am writing to …','Could you please …?','Kind regards']],
+19:['light',[['g','I totally agree','Katılma'],['y','I see your point, but…','Kısmen'],['r',"I'm afraid I disagree",'Kibar itiraz']]],
+20:['chips',[[['call off','o'],['the meeting','k']],[['call','o'],['it','y'],['off','o']],[['look into','t'],['it','y']]]],
+21:['chips',[[['If','d'],['it rains,','k'],["we'll stay home.",'o']]]],
+22:['vs',['Gerçek olasılık','If I win,',"I'll buy a house."],['Hayal','If I won,',"I'd buy a house."]],
+23:['flow',['Paper is mixed','Pulp is formed','Trays are dried','Trays are packed','Trays are shipped']],
+24:['chips',[{l:'TR',c:[['[dün gelen]','k'],['adam','o']]},{l:'EN',c:[['the man','o'],['[who came yesterday]','k']]}]],
+25:['vs',['+ -ING','enjoy · finish','avoid · mind','I enjoy working'],['+ TO','want · decide','plan · hope','I want to work']],
+26:['flow',['am / is → was','will → would','can → could','have done → had done']],
+27:['tl',[['wave',-.85,-.25,'was working','b'],['dot',-.5,'phone rang','','t']]],
+28:['trend'],
+29:['vs',['Sert','Your price','is too high.'],['Diplomatik','Your price seems','a bit high for us.']],
+30:['tl',[['dot',-.6,'worked / have worked'],['wave',-.1,.1,'am working','b','t'],['dot',.6,'will / going to','','y']]],
+31:['tl',[['dot',-.85,'had left (1)'],['dot',-.35,'I arrived (2)','','t'],['wave',-.85,-.35,'had been waiting','b','y']]],
+32:['tl',[['wave',-.7,0,'have been working','b'],['flag',-.7,'since Monday','','t']]],
+33:['tl',[['wave',.25,.5,'will be flying','b'],['flag',.8,'by Friday: will have finished','','t']]],
+34:['therm',[[95,'must have'],[50,'might / could have'],[0,"can't have"]]],
+35:['vs',['Third','If we had ordered,','we would have','finished. (o zaman)'],['Mixed','If we had ordered,','we would be','ahead now. (şimdi)']],
+36:['chips',[[['I','d'],['had','o'],['my car','k'],['serviced.','t']],[['It is said','o'],['that…','k']],[['He is said','o'],['to have left.','t']]]],
+37:['chips',[[['Our plant,','o'],['which opened in 2019,','k'],['is in Akhisar.','o']]]],
+38:['chips',[{l:'TO',c:[['agree','k'],['offer','k'],['refuse','k']]},{l:'+KİŞİ',c:[['advise','y'],['remind','y'],['warn','y']]},{l:'-ING',c:[['admit','t'],['deny','t'],['recommend','t']]},{l:'EDAT',c:[['apologise for','o'],['insist on','o']]}]],
+39:['vs',['Although','+ cümle','Although it rained,','we loaded.'],['Despite','+ isim / -ing','Despite the rain,','we loaded.']],
+40:['chips',[{l:'MAKE',c:[['a decision','o'],['a mistake','o'],['a profit','o']]},{l:'DO',c:[['business','t'],['research','t']]},{l:'TAKE',c:[['action','y'],['a risk','y']]},{l:'HAVE',c:[['a meeting','k'],['a word','k']]}]],
+41:['vs',['Doğrudan','Where is','the office?'],['Dolaylı','Could you tell me','where the office is?']],
+42:['chips',[{l:'UP',c:[['set up','o'],['scale up','o']]},{l:'OUT',c:[['carry out','t'],['phase out','t']]},{l:'DOWN',c:[['break down','y'],['step down','y']]},{l:'OFF',c:[['call off','k'],['put off','k']]}]],
+43:['chips',[[['ballpark figure','o'],['win-win','t']],[['on the same page','y'],['cut corners','k']],[['back to square one','d']]]],
+44:['flow',['D: Davranış (When you…)','E: Etki (it…)','Ö: Öneri (Next time…)']],
+45:['flow',['SEBEP','leads to / results in','SONUÇ','← results from']],
+46:['bars',[['a third',33],['half',50],['two-thirds',67],['three-quarters',75]]],
+47:['chips',[[['It was','o'],['Mehmet','y'],['who found the leak.','k']],[['What we need','t'],['is','o'],['more time.','y']]]],
+48:['chips',[[['Never','o'],['have','t'],['we','d'],['seen such demand.','k']],[['Should','o'],['you','d'],['need help, call us.','k']]]],
+49:['chips',[[['so','o'],['fast','k']],[['such a','t'],['fast line','k']],[['too','r'],['hot to touch','k']],[['good','k'],['enough','y']]]],
+50:['chips',[[["It's time",'o'],['we left.','k']],[["I'd rather",'t'],["you didn't.",'k']],[['as if','y'],['he knew.','k']]]],
+51:['flow',['Summary','Objective','Findings','Conclusion','Recommendations']],
+52:['flow',['Sorun','Çözüm','Rakam (ROI)','İtiraz → However']],
+53:['light',[['g',"Let's move on",'İlerle'],['y',"Let's park that",'Kenara koy'],['r',"We're getting off track",'Konuya dön']]],
+54:['vs',['Bedava taviz ✗','OK, we give 5%.','(zayıflık)'],['Takas ✓','If you commit,','we could give 3%.']],
+55:['flow',['Dinle','Netleştir (Are you asking…?)','Cevapla (30 sn)','Köprü kur']],
+56:['light',[['g','shall','Mecburi (yükümlülük)'],['r','shall not','Yasak'],['y','may','Hak (zorunlu değil)']]],
+57:['flow',['Kayıt','Kontrol','Bulgu','Kök neden','Düzeltici faaliyet']],
+58:['flow',['Situation','Task','Action (I…)','Result (rakam!)']],
+59:['flow',['Empati: I understand…','Sorumluluk: We should have…','Eylem: Here\'s what we\'ll do…']],
+60:['chips',[[['To begin with','o'],['Moreover','t']],[['Admittedly','y'],['In other words','k']],[['All in all','d'],['Last but not least','o']]]]
+};
+R.trend=()=>{let b='';const pts=[[30,150],[110,140],[190,95],[270,60],[350,40],[430,55],[510,55],[610,55]];b+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" style="stroke:var(--o)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+ b+=T(150,175,'↗ rise / increase',{s:18})+T(350,26,'⛰ peak',{s:18})+T(560,90,'→ remain stable',{s:18})+`<circle cx="350" cy="40" r="9" ${F('y')}/>`;return svg(190,b,'Trend')};
+/* scenes */
+const W=(x,y,w,h,c,r=8,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${F(c)} ${ex}/>`;
+const P=(x,y,c,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-58" r="16" style="fill:#f1c9a5"/><path d="M-16 -66 Q0 -84 16 -66 L16 -62 Q0 -72 -16 -62Z" style="fill:#3b2a20"/><rect x="-20" y="-40" width="40" height="46" rx="14" ${F(c)}/><rect x="-16" y="4" width="13" height="30" rx="5" ${F('d')}/><rect x="3" y="4" width="13" height="30" rx="5" ${F('d')}/></g>`;
+const tray=(x,y,n=5)=>{let s=W(x,y,n*22+8,26,'k',6);for(let i=0;i<n;i++)s+=`<circle cx="${x+15+i*22}" cy="${y+13}" r="7" style="fill:#b8a47e"/>`;return s};
+const SC={
+hello:()=>P(230,140,'o')+P(410,140,'t')+W(290,40,60,34,'w',12)+T(320,63,'Hi!',{s:18})+W(358,70,70,30,'y',12)+T(393,91,'Hello!',{s:16,c:'var(--ony)'}),
+factory:()=>W(40,60,240,90,'k',6)+`<path d="M40 60 L100 30 L100 60 L160 30 L160 60 L220 30 L220 60Z" ${F('o')}/>`+W(240,10,26,60,'d',4)+W(70,95,40,55,'d',4)+W(140,90,40,26,'w',4)+W(200,90,40,26,'w',4)+W(300,120,300,12,'d',6)+tray(320,94,4)+tray(430,94,4)+`<circle cx="315" cy="138" r="8" ${F('t')}/><circle cx="590" cy="138" r="8" ${F('t')}/>`,
+clock:()=>`<circle cx="200" cy="90" r="64" ${F('w')} style="fill:#fff;stroke:var(--deep);stroke-width:8"/><path d="M200 90 L200 50 M200 90 L232 104" style="stroke:var(--o)" stroke-width="8" stroke-linecap="round"/>`+W(330,30,220,120,'w',14)+W(330,30,220,34,'o',14)+[0,1,2,3,4].map(i=>W(346+i*40,78,28,24,i===2?'y':'k',6)+W(346+i*40,112,28,24,'k',6)).join(''),
+city:()=>[[60,70,70],[140,40,60],[210,85,50],[270,20,80],[360,60,60],[430,35,70],[510,75,60]].map((b,i)=>W(b[0],b[1],b[2],150-b[1],['k','o','t','d','y','k','o'][i],6)).join('')+W(20,148,600,8,'d',4),
+food:()=>`<ellipse cx="320" cy="120" rx="170" ry="28" ${F('k')}/><circle cx="320" cy="96" r="62" style="fill:#fff;stroke:var(--line);stroke-width:6"/><circle cx="300" cy="90" r="16" ${F('o')}/><circle cx="336" cy="104" r="12" ${F('t')}/><circle cx="330" cy="76" r="10" ${F('y')}/>`+W(170,60,8,80,'d',3)+W(462,60,8,80,'d',3),
+office:()=>W(120,110,400,14,'d',6)+W(240,40,160,74,'d',10)+W(250,50,140,54,'t',6)+W(300,114,40,6,'d')+P(170,150,'o',.9)+W(430,80,50,30,'y',6)+W(445,70,8,14,'k'),
+plane:()=>`<path d="M80 110 Q320 20 560 70" fill="none" style="stroke:var(--line)" stroke-width="5" stroke-dasharray="4 12" stroke-linecap="round"/><g transform="translate(470 60) rotate(-12)"><rect x="-70" y="-12" width="140" height="24" rx="12" ${F('o')}/><path d="M-10 -10 L-40 -56 L-20 -56 L20 -10Z" ${F('t')}/><path d="M-10 10 L-40 56 L-20 56 L20 10Z" ${F('t')}/><path d="M-62 -10 L-78 -34 L-64 -34 L-50 -10Z" ${F('y')}/></g><circle cx="90" cy="112" r="12" ${F('d')}/>`,
+phone:()=>W(250,14,140,140,'d',24)+W(262,30,116,98,'w',10)+`<path d="M300 70 a20 20 0 0 1 40 0" fill="none" style="stroke:var(--t)" stroke-width="6"/>`+T(320,104,'Calling…',{s:16})+`<path d="M420 50 q20 30 0 60 M445 35 q34 45 0 90" fill="none" style="stroke:var(--o)" stroke-width="6" stroke-linecap="round"/><path d="M220 50 q-20 30 0 60 M195 35 q-34 45 0 90" fill="none" style="stroke:var(--o)" stroke-width="6" stroke-linecap="round"/>`,
+mail:()=>W(200,30,240,130,'w',12,'style="fill:#fff;stroke:var(--deep);stroke-width:5"')+`<path d="M204 36 L320 108 L436 36" fill="none" style="stroke:var(--deep)" stroke-width="6" stroke-linejoin="round"/>`+`<circle cx="440" cy="36" r="22" ${F('o')}/>`+T(440,44,'1',{s:22,c:'#fff'})+W(100,80,70,8,'k',4)+W(80,100,90,8,'k',4)+W(110,120,60,8,'k',4),
+meeting:()=>`<ellipse cx="320" cy="120" rx="200" ry="32" ${F('k')}/>`+P(170,112,'o',.8)+P(260,96,'t',.8)+P(380,96,'y',.8)+P(470,112,'d',.8)+W(280,104,80,10,'w',4),
+chart:()=>W(130,14,380,130,'w',12,'style="fill:#fff;stroke:var(--line);stroke-width:5"')+[40,64,52,88,104].map((h,i)=>W(170+i*64,124-h,40,h,['k','t','k','o','y'][i],6)).join('')+`<polyline points="190,92 254,70 318,80 382,48 446,30" fill="none" style="stroke:var(--deep)" stroke-width="5" stroke-linecap="round"/>`,
+handshake:()=>`<path d="M120 100 L270 100 L320 76 L370 100 L520 100" fill="none" style="stroke:var(--o)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/><path d="M290 90 L350 90" style="stroke:var(--t)" stroke-width="30" stroke-linecap="round"/><circle cx="320" cy="34" r="20" ${F('y')}/>`+T(320,42,'✓',{s:22,c:'var(--ony)'}),
+safety:()=>`<path d="M230 120 Q230 40 320 40 Q410 40 410 120Z" ${F('y')}/>`+W(206,116,228,22,'y',11)+W(310,34,20,40,'o',8)+`<path d="M470 140 L510 60 L550 140Z" ${F('o')}/>`+T(510,128,'!',{s:40,w:900,c:'#fff'}),
+lab:()=>`<circle cx="270" cy="80" r="52" style="fill:#fff;stroke:var(--deep);stroke-width:10"/><path d="M306 116 L360 166" style="stroke:var(--deep)" stroke-width="16" stroke-linecap="round"/>`+tray(236,68,3)+W(410,40,120,110,'w',10,'style="fill:#fff;stroke:var(--line);stroke-width:5"')+[0,1,2].map(i=>`<path d="M428 ${70+i*28} l8 8 l14 -16" fill="none" style="stroke:var(--t)" stroke-width="5" stroke-linecap="round"/>`+W(462,66+i*28,52,8,'k',4)).join(''),
+book:()=>`<path d="M320 40 Q250 20 150 34 L150 146 Q250 132 320 152Z" ${F('o')}/><path d="M320 40 Q390 20 490 34 L490 146 Q390 132 320 152Z" ${F('t')}/>`+[0,1,2,3].map(i=>W(180,58+i*20,110,6,'w',3)+W(350,58+i*20,110,6,'w',3)).join('')+`<circle cx="530" cy="40" r="18" ${F('y')}/>`
+};
+const SM='hello factory clock clock factory city food factory plane book chart factory office safety plane office phone mail meeting factory factory office factory office book meeting factory chart handshake book factory office clock lab book chart city meeting mail book hello office meeting hello lab chart meeting chart phone safety mail chart meeting handshake chart mail lab hello phone book'.split(' ');
+return{
+grammar:u=>{const v=V[u];if(!v)return'';return`<div class="vzw">${R[v[0]](v[1],v[2])}</div>`},
+scene:u=>{const k=SM[u-1]||'book';return`<svg class="sc" viewBox="0 0 640 170" role="img" aria-label="Ünite görseli">${SC[k]()}</svg>`}
+};})();
+
 </script>
 <script>
 {
@@ -1404,6 +1533,7 @@ function ring(){const S=stepsFor(cur),n=S.filter(s=>isOk(cur,s.id)).length;const
 function qHTML(list,grp){return list.map((x,i)=>{const[q,o,c,w]=Array.isArray(x)?x:sp(x);return`<div class="q" data-g="${grp}" data-c="${c}"><p>${i+1}. ${esc(q)}</p><div class="opts">${o.split(';').map((op,j)=>`<button class="c" data-j="${j}">${esc(op)}</button>`).join('')}</div><div class="why" hidden>${esc(w||'')}</div></div>`}).join('')+`<div class="score" id="sc-${grp}"></div>`}
 function trItems(arr,grp){return arr.map((x,i)=>{const[,t]=sp(x);return`<li><div style="font-weight:900">${i+1}. ${esc(t)}</div><div class="row" style="margin-top:8px"><input data-tri="${grp}-${i}" placeholder="İngilizcesini yaz…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn c" data-chk="${grp}-${i}">Kontrol</button></div><div class="fb" id="fb-${grp}-${i}" hidden></div></li>`}).join('')}
 
+const V2=u=>{const g=VZ.grammar(u);return g?`<div class="box" style="margin-bottom:12px;padding:12px"><b>Hatırla:</b> ${esc(DAYS[u-1].g.h)}${g}</div>`:''};
 function body(d,s){
  const u=Math.ceil(d/3),D=DAYS[u-1],X=EX[u-1],g=D.g,r=rngf(d*7919);
  switch(s.id){
@@ -1413,7 +1543,7 @@ function body(d,s){
  case'voc':return`<p class="how">1) Her kelimeyi dinle ve <b>3 kez sesli tekrar et</b>. 2) Örnek cümleyi yüksek sesle oku. 3) “Türkçeyi gizle”yi aç ve anlamları kendin söyle.</p><div class="vg">${D.v.map(x=>{const[w,m,e,t]=sp(x);return`<div class="vc"><div class="w">${esc(w)}</div>${sb(w)}<div class="mn tr">${esc(m)}</div><div class="ex"><div>${esc(e)}</div><div class="tr">${esc(t)}</div></div></div>`}).join('')}</div>`;
  case'match':{const pr=D.v.map(x=>{const a=sp(x);return[a[0],a[1].split(',')[0]]});E.mt={left:pr.length,sel:null,t0:0};
   return`<p class="how">Soldan İngilizce kelimeye, sağdan Türkçesine dokun. Rekorunu kır; 2-3 kez oyna.</p><div class="mgi"><span id="mtT">Süre: 0 sn</span><span>Rekor: ${st.best[u]?st.best[u]+' sn':'–'}</span></div><div class="mg"><div>${shuf(pr,r).map(p=>`<button class="c" data-me="${esc(p[0])}">${esc(p[0])}</button>`).join('')}</div><div>${shuf(pr,rngf(d*31+Date.now()%97)).map(p=>`<button class="c" data-mt="${esc(p[0])}">${esc(p[1])}</button>`).join('')}</div></div><div class="row" style="margin-top:12px"><button class="btn2 c" data-act="replay">Tekrar oyna</button></div>`}
- case'gram':return`<div class="gram"><div class="in"><h4>${esc(g.h)}</h4><div>${g.x}</div></div><div class="formula">${esc(g.f)}</div><ul class="eg">${g.e.map(x=>{const[e,t]=sp(x);return`<li>${sb(e)}<div style="font-weight:800">${esc(e)}</div><div class="tr">${esc(t)}</div></li>`}).join('')}</ul><div class="warn"><b>Türklerin sık yaptığı hata:</b> ${g.m}</div></div>
+ case'gram':return`<div class="gram"><div class="in"><h4>${esc(g.h)}</h4><div>${g.x}</div></div>${VZ.grammar(u)}<div class="formula">${esc(g.f)}</div><ul class="eg">${g.e.map(x=>{const[e,t]=sp(x);return`<li>${sb(e)}<div style="font-weight:800">${esc(e)}</div><div class="tr">${esc(t)}</div></li>`}).join('')}</ul><div class="warn"><b>Türklerin sık yaptığı hata:</b> ${g.m}</div></div>
   <div class="box" style="margin-top:12px"><b>Sıra sende:</b> Bu formülle kendi hayatından ya da işinden <b>5 cümle</b> yaz.<textarea data-note="${d}g" placeholder="1. …" style="margin-top:8px">${esc(st.notes[d+'g']||'')}</textarea></div>`;
  case'gap':{E.gap=gapItems(u,r);return`<p class="how">Boşluğa uyan kelimeyi seç. Bitirince her cümleyi sesli oku.</p>`+qHTML(E.gap.map(x=>[x.s,x.o.join(';'),String(x.o.indexOf(x.a)),'Doğru: '+x.a]),'gap')}
  case'mem':return`<div class="box tip"><h4 style="font-size:19px;margin-bottom:6px">Akılda kalsın</h4>${X.ak}</div><div class="box tip t2"><h4 style="font-size:19px;margin-bottom:6px">Telaffuz</h4>${X.s}</div><div class="box"><b>Mini görev:</b> Bu ipucunu birine anlatıyormuş gibi bir kez sesli söyle, sonra telaffuz örneğini 5 kez tekrarla.</div>`;
@@ -1428,9 +1558,9 @@ function body(d,s){
  case'dic':{const pl=shuf(pool(u,'pbv').filter(s=>{const n=s.split(' ').length;return n>=3&&n<=11}),rngf(d*17)).slice(0,6);E.dic=pl;
   return`<p class="how">Dinle (gerekirse yavaş dinle), duyduğunu yaz. Noktalama ve büyük harf önemli değil.</p>`+pl.map((s,i)=>`<div class="q"><div class="row"><span style="font-weight:900;font-size:18px">${i+1}.</span><button class="say c" data-say="${esc(s)}" aria-label="Dinle">${SPK}</button><button class="say c" style="background:var(--y);color:#24183d;--sh:var(--y2)" data-slow="${esc(s)}" aria-label="Yavaş dinle">${SLOW}</button><input data-dici="${i}" placeholder="Duyduğunu yaz…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn c" data-dcc="${i}">Kontrol</button></div><div class="fb" id="df-${i}" hidden></div></div>`).join('')}
  case'spk':return`<div class="task"><h4>Konuşma görevi</h4><p>${esc(D.task)}</p><ul><li>Önce 2 dakika not al (sadece anahtar kelimeler).</li><li>Telefonunun ses kaydını aç, notlara bakarak konuş.</li><li>Kaydı dinle, en az 2 hatanı bul ve düzeltilmiş halini tekrar kaydet.</li></ul></div>`;
- case'read':return`<p class="how">1) Bir kez sessiz oku, sonra dinle. 2) Soruları cevapla. 3) Yeni kelimeleri not et. 4) Metni yüksek sesle oku.</p><div class="row" style="margin-bottom:10px"><button class="btn c" data-say="${esc(X.r)}">Metni dinle</button><button class="btn2 c" data-slow="${esc(X.r)}">Yavaş dinle</button></div><div class="read">${esc(X.r)}</div><div style="margin-top:12px">${qHTML(X.rq,'read')}</div><div class="box" style="margin-top:10px"><b>Yeni kelimelerim:</b><textarea data-note="${d}r" placeholder="kelime – anlamı">${esc(st.notes[d+'r']||'')}</textarea></div>`;
+ case'read':return`<p class="how">1) Bir kez sessiz oku, sonra dinle. 2) Soruları cevapla. 3) Yeni kelimeleri not et. 4) Metni yüksek sesle oku.</p><div class="row" style="margin-bottom:10px"><button class="btn c" data-say="${esc(X.r)}">Metni dinle</button><button class="btn2 c" data-slow="${esc(X.r)}">Yavaş dinle</button></div><div class="scw" style="margin-bottom:10px">${VZ.scene(u)}</div><div class="read">${esc(X.r)}</div><div style="margin-top:12px">${qHTML(X.rq,'read')}</div><div class="box" style="margin-top:10px"><b>Yeni kelimelerim:</b><textarea data-note="${d}r" placeholder="kelime – anlamı">${esc(st.notes[d+'r']||'')}</textarea></div>`;
  case'spiral':{let qs=D.q.map(x=>sp(x));const prev=[];for(let k=1;k<u;k++)DAYS[k-1].q.forEach(x=>prev.push([...sp(x),k]));const pk=shuf(prev,r).slice(0,6);
-  qs=shuf([...qs,...pk.map(x=>[x[0]+'  (Ünite '+x[4]+')',x[1],x[2],x[3]])],r);return`<p class="how">Bu ünitenin soruları, önceki ünitelerden gelen sorularla karışık. Yanlış yaptığın eski üniteye haritadan dönebilirsin.</p>`+qHTML(qs,'spiral')}
+  qs=shuf([...qs,...pk.map(x=>[x[0]+'  (Ünite '+x[4]+')',x[1],x[2],x[3]])],r);return`${V2(u)}<p class="how">Bu ünitenin soruları, önceki ünitelerden gelen sorularla karışık. Yanlış yaptığın eski üniteye haritadan dönebilirsin.</p>`+qHTML(qs,'spiral')}
  case'idm':{const[e,t,x]=sp(X.id);return`<div class="box tip"><div class="row"><h4 style="font-size:26px;flex:1">${esc(e)}</h4>${sb(e)}</div><div style="margin-top:4px;font-weight:800">${esc(t)}</div><div class="row" style="margin-top:10px"><i style="flex:1">${esc(x)}</i>${sb(x)}</div></div><div class="box"><b>Görev:</b> Bu ifadeyle 2 cümle yaz ve bugün en az bir kez gerçekten kullan.<textarea data-note="${d}i">${esc(st.notes[d+'i']||'')}</textarea></div>`}
  case'write':{const mn=u===60?300:u>50?220:u>30?180:u===30?200:u===28?180:u<=10?80:u<=20?120:150;const tx=st.notes[d+'w']||'';const c=tx.trim()?tx.trim().split(/\s+/).length:0;
   return`<div class="task"><h4>Yazma görevi · en az ${mn} kelime</h4><p>${esc(X.w)}</p></div><textarea data-note="${d}w" data-wmin="${mn}" style="min-height:220px;margin-top:12px" placeholder="Yazmaya başla…">${esc(tx)}</textarea><div class="wc" id="wcnt">${c} / ${mn} kelime</div><div class="box" style="margin-top:10px"><b>Göndermeden önce kontrol et:</b> ${g.m}</div><div class="row" style="margin-top:12px"><button class="btn c" data-act="copyw">Düzeltme için kopyala</button><span class="how" style="margin:0" id="cpm">Kopyaladıktan sonra bana yapıştır; hatalarını Türkçe açıklayarak düzeltirim.</span></div>`}
@@ -1448,6 +1578,7 @@ function render(){
  const first=S.find(s=>!isOk(d,s.id));
  $('#day').innerHTML=`<div class="dcard"><div><div class="k">GÜN ${d} / ${MAXD} · ÜNİTE ${u} · ${LVL[lvOf(d)-1].n.toLocaleUpperCase('tr')} · ≈ ${tot} DK</div><h2>${esc(D.t)} <span class="lv">${D.lv}</span></h2></div>
  <div class="ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><circle id="rgc" cx="20" cy="20" r="16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 20 20)"/></svg><b id="rgt"></b></div>
+ <div class="scw">${VZ.scene(u)}</div>
  <div class="phs">${PH.map((n,i)=>`<span class="${i===p?'on':''}">${i+1}. ${n}${st.done.includes(u*3-2+i)?' ✓':''}</span>`).join('')}</div></div>
  <div class="bar2"><span class="how" style="margin:0">Adımlar sırayla açılır. Bir adımı bitirince sonraki kendiliğinden gelir.</span><button class="tg c" id="hid" aria-pressed="${hide}">${hide?'Türkçeyi göster':'Türkçeyi gizle'}</button></div>
  ${S.map((s,i)=>`<section class="st ${isOk(d,s.id)?'ok':''} ${first&&first.id===s.id?'open':''}" id="s-${s.id}"><button class="sh" data-tog="${s.id}" aria-expanded="${first&&first.id===s.id}"><span class="n">${isOk(d,s.id)?'✓':i+1}</span><span class="tt">${s.t}</span><span class="m">${s.m} dk</span>${CHV}</button><div class="bd">${body(d,s)}<button class="next c" data-dn="${s.id}">${isOk(d,s.id)?'Tamamlandı ✓ (geri al)':'Bitirdim, sonraki adım →'}</button></div></section>`).join('')}

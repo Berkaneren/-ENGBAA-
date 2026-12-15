@@ -238,6 +238,7 @@ body.hide .tr.show{filter:none}
 .vzw{background:var(--card);margin:0 14px 14px;border-radius:16px;padding:10px 8px}
 .box .vzw{margin:10px 0 0}
 .vz{display:block;width:100%;height:auto;max-height:340px}
+#rpm{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px}#rpm[hidden]{display:none}.rpb{background:var(--card);border-radius:22px;padding:18px;width:min(640px,100%);max-height:90vh;overflow:auto}#rpt{min-height:300px;font-size:13.5px;font-family:ui-monospace,Menlo,monospace}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:var(--deep);color:var(--y);font-weight:900;font-size:18px;padding:10px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 4px 0 rgba(0,0,0,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
@@ -271,7 +272,7 @@ footer button{background:transparent;color:var(--mute);text-decoration:underline
    <li><b>Yazdığını düzelttir:</b> Yazma görevinden sonra “Düzeltme için kopyala”ya bas ve metni bana yapıştır; bir öğretmen gibi düzeltirim.</li>
   </ol>
  </div>
- <div><h3>Kelime kutuların</h3><div class="boxes"><div class="lb" id="boxes"></div></div>
+ <div><h3>İlerleme raporu</h3><p style="font-weight:700;margin:8px 0 10px">Quiz puanların, zayıf ünitelerin, zorlandığın kelimeler ve çalışma sürelerin tek metinde. Kopyalayıp Claude'a yapıştır.</p><button class="c" data-act="report" style="background:var(--y);color:var(--ony);--sh:var(--y2);margin-bottom:22px">İlerleme raporunu kopyala</button><h3>Kelime kutuların</h3><div class="boxes"><div class="lb" id="boxes"></div></div>
   <p style="font-weight:700">XP kazanmak için: doğru cevap +10, bilinen kart +5, biten adım +20, biten gün +100.</p></div>
 </div></section>
 
@@ -1460,6 +1461,35 @@ function setPal(k,quiet){const p=PALS.find(x=>x.k===k)||PALS[0];if(p.k==='enerji
  $('#pal').innerHTML='<span>Renk teması:</span>'+PALS.map(x=>`<button class="${x.k===p.k?'on':''}" data-pal="${x.k}" aria-pressed="${x.k===p.k}"><i>${x.c.map(c=>`<b style="background:${c}"></b>`).join('')}</i>${x.n}</button>`).join('');
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--o').trim();drawMap();if(!quiet)toast(p.n)}
 
+/* report */
+function unitScores(u){const out={};const tot=(d,g)=>{const k=d+g;if(st.qn&&st.qn[k])return st.qn[k];if(g==='quiz')return 6;if(g==='read')return 4;if(g==='spiral')return 6+Math.min(6,u-1);if(g==='gap')return gapItems(u,rngf(d*7919)).length||1;return 0};
+ for(let d=u*3-2;d<=u*3;d++){['quiz','gap','read','spiral'].forEach(g=>{const k=d+g;if(st.q[k]!==undefined){const n=tot(d,g);if(n)out[g]=Math.round(st.q[k]/n*100)}});['pat','biz','dic','scr'].forEach(g=>{const k=d+g;if(st.pc&&st.pc[k]!==undefined)out[g]=st.pc[k]})}return out}
+function report(){const now=new Date(),dn=st.done.length,L=lvOf(nextDay());const secs=Object.values(st.time).reduce((x,y)=>x+y,0),days=Object.keys(st.time).filter(k=>st.time[k]>=300).length;
+ const NM={quiz:'Quiz',gap:'Boşluk doldurma',read:'Okuma',spiral:'Karışık tekrar',pat:'Kalıp çevirisi',biz:'İş cümleleri çevirisi',dic:'Dikte',scr:'Cümle kurma'};
+ const agg={},uAvg=[];for(let u=1;u<=DAYS.length;u++){const s=unitScores(u),v=Object.values(s);Object.entries(s).forEach(([g,p])=>(agg[g]=agg[g]||[]).push(p));if(v.length)uAvg.push([u,Math.round(v.reduce((x,y)=>x+y,0)/v.length),s])}
+ const av=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+ const lvA=[1,2].map(l=>av(uAvg.filter(x=>Math.ceil(x[0]/30)===l).map(x=>x[1])));
+ const weak=uAvg.slice().sort((x,y)=>x[1]-y[1]).slice(0,6),strong=uAvg.slice().sort((x,y)=>y[1]-x[1]).slice(0,3);
+ const fails=Object.entries(st.fail||{}).sort((x,y)=>y[1]-x[1]).slice(0,12);
+ const c=[0,0,0,0,0,0,0];Object.values(st.srs).forEach(v=>c[Math.min(6,v.b)]++);
+ const wr=Object.keys(st.notes).filter(k=>/w$/.test(k)&&st.notes[k].trim());const wc=wr.map(k=>st.notes[k].trim().split(/\s+/).length);
+ const bt=Object.values(st.best||{});
+ const R=[];R.push('İNGİLİZCE İLERLEME RAPORU · '+now.toLocaleDateString('tr-TR'),'');
+ R.push('GENEL','- Tamamlanan gün: '+dn+' / 360 (şu anki seviye: '+LVL[L-1].n+' '+LVL[L-1].c+', sıradaki gün: '+nextDay()+')','- Toplam çalışma: '+Math.floor(secs/3600)+' sa '+Math.round(secs%3600/60)+' dk · çalışılan gün: '+days+' · günlük ortalama: '+(days?Math.round(secs/60/days):0)+' dk · seri: '+streak()+' gün','- XP: '+st.xp+' · rütbe: '+LV[Math.min(LV.length-1,xpOf(st.xp).n-1)],'');
+ R.push('BECERİ BAŞARI ORTALAMALARI');Object.keys(NM).forEach(g=>{const v=av(agg[g]||[]);R.push('- '+NM[g]+': '+(v===null?'veri yok':'%'+v))});
+ R.push('- Seviye 1 ortalaması: '+(lvA[0]===null?'veri yok':'%'+lvA[0])+' · Seviye 2 ortalaması: '+(lvA[1]===null?'veri yok':'%'+lvA[1]),'');
+ R.push('EN ZAYIF ÜNİTELER');weak.forEach(([u,p,s])=>R.push('- Ünite '+u+' ('+DAYS[u-1].g.h+'): %'+p+' · '+Object.entries(s).map(([g,v])=>NM[g]+' %'+v).join(', ')));if(!weak.length)R.push('- henüz veri yok');
+ R.push('','EN GÜÇLÜ ÜNİTELER');strong.forEach(([u,p])=>R.push('- Ünite '+u+' ('+DAYS[u-1].g.h+'): %'+p));
+ R.push('','ZORLANILAN KELİMELER (en çok "Bilemedim")',fails.length?fails.map(([w,n])=>w+' ('+n+')').join(', '):'- henüz yok');
+ R.push('','KELİME KUTULARI: yeni '+c[0]+' · 1 gün '+c[1]+' · 2 gün '+c[2]+' · 4 gün '+c[3]+' · 7 gün '+c[4]+' · 15 gün '+c[5]+' · 30+ gün '+c[6]+' (toplam '+Object.keys(st.srs).length+')');
+ R.push('YAZMA GÖREVLERİ: '+wr.length+' görev yazıldı · ortalama '+(av(wc)||0)+' kelime');
+ R.push('EŞLEŞTİRME OYUNU: ortalama rekor '+(av(bt)||'–')+' sn','');
+ R.push('KENDİ NOTLARIM (doldur):','- En çok zorlandığım beceri (dinleme / konuşma / yazma / gramer): ','- İşte İngilizceyi en çok kullandığım yer (e-posta / toplantı / telefon / fuar): ','- C1 için özel isteğim: ','');
+ R.push('Claude\'a not: Bu raporu kullanarak C1 seviyesini (ünite 61-90) zayıf konularıma ve iş ihtiyaçlarıma göre hazırla.');
+ return R.join('\n')}
+function showReport(){const t=report();let m=$('#rpm');if(!m){m=document.createElement('div');m.id='rpm';document.body.appendChild(m)}
+ m.innerHTML=`<div class="rpb"><h3>İlerleme raporu</h3><p class="how" style="margin:6px 0 10px">Kopyala ve bana yapıştır. "Kendi notlarım" kısmını doldurursan C1'i daha iyi hazırlarım.</p><textarea id="rpt" readonly>${esc(t)}</textarea><div class="row" style="margin-top:10px"><button class="btn c" data-act="rpcopy">Kopyala</button><button class="btn2 c" data-act="rpclose">Kapat</button><span class="how" id="rpmsg" style="margin:0"></span></div></div>`;m.hidden=false}
+
 /* timer */
 let lastAct=Date.now(),tick=0;
 ['pointerdown','keydown','scroll','input'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
@@ -1604,14 +1634,15 @@ function srsShow(){const w=E.srsQ[0];const fc=$('#fc');if(!fc)return;fc.classLis
  $('#fcn').textContent='Kalan: '+E.srsQ.length+' kart';if(E.spk)say(w)}
 function srsFlip(){const fc=$('#fc');if(fc&&E.srsQ&&E.srsQ[0])fc.classList.toggle('flip')}
 function srsAns(k){E.spk=1;const w=E.srsQ.shift();if(!w)return;const c=st.srs[w],t=dnum();
- if(k===2){c.b=Math.min(6,c.b+1);c.due=t+IV[c.b];addXP(5)}else if(k===1){c.b=Math.max(1,c.b);c.due=t+1}else{c.b=1;c.due=t+1;if(!E['re'+w]){E['re'+w]=1;E.srsQ.push(w)}}
+ if(k===2){c.b=Math.min(6,c.b+1);c.due=t+IV[c.b];addXP(5)}else if(k===1){c.b=Math.max(1,c.b);c.due=t+1}else{c.b=1;c.due=t+1;(st.fail=st.fail||{})[w]=(st.fail[w]||0)+1;if(!E['re'+w]){E['re'+w]=1;E.srsQ.push(w)}}
  save();srsShow();boxes()}
 
 /* checks */
 function sim(model,ans){const m=norm(model.replace(/…/g,'')),a=norm(ans);const bag={};a.forEach(x=>bag[x]=(bag[x]||0)+1);let hit=0;const marks=m.map(x=>{if(bag[x]){bag[x]--;hit++;return[x,1]}return[x,0]});return{p:m.length?Math.round(hit/m.length*100):0,marks}}
+function pcSave(k,sel){const ps=[...document.querySelectorAll(sel)].filter(x=>x.dataset.p!==undefined).map(x=>+x.dataset.p);if(ps.length){(st.pc=st.pc||{})[cur+k]=Math.round(ps.reduce((x,y)=>x+y,0)/ps.length);save()}}
 function allDone(sel){return[...document.querySelectorAll(sel)].every(x=>x.dataset.done)}
 function trCheck(key){const[grp,i]=key.split('-');const D=DAYS[Math.ceil(cur/3)-1];const e=sp((grp==='pat'?D.p:D.b)[+i])[0];const inp=document.querySelector(`[data-tri="${key}"]`),fb=$('#fb-'+key);
- const r=sim(e,inp.value);fb.hidden=false;if(!fb.dataset.done&&r.p>=80)addXP(10);fb.innerHTML=`<span class="${r.p>=80?'good':r.p>=50?'mid':'low'}">${r.p>=80?'Çok iyi':r.p>=50?'Yakın':'Modeli incele'} %${r.p}</span><span class="md" style="flex:1">${esc(e)}</span>${sb(e)}`;fb.dataset.done=1;
+ const r=sim(e,inp.value);fb.hidden=false;if(!fb.dataset.done&&r.p>=80)addXP(10);fb.innerHTML=`<span class="${r.p>=80?'good':r.p>=50?'mid':'low'}">${r.p>=80?'Çok iyi':r.p>=50?'Yakın':'Modeli incele'} %${r.p}</span><span class="md" style="flex:1">${esc(e)}</span>${sb(e)}`;fb.dataset.done=1;fb.dataset.p=r.p;pcSave(grp,`[id^="fb-${grp}-"]`);
  if(allDone(`[id^="fb-${grp}-"]`)&&!isOk(cur,grp))mark(grp)}
 
 document.addEventListener('click',e=>{
@@ -1637,12 +1668,15 @@ document.addEventListener('click',e=>{
    else $('#mtT').textContent='Süre: '+Math.round((Date.now()-E.mt.t0)/1000)+' sn'}
   else{t.classList.add('err');setTimeout(()=>t.classList.remove('err'),400)}return}
  if(ds.sw!==undefined){const i=ds.sw;const box=t.parentElement.id.startsWith('sa')?$('#sp-'+i):$('#sa-'+i);box.appendChild(t);return}
- if(ds.scc){const i=+ds.scc,x=E.scr[i];const got=[...$('#sa-'+i).children].map(b=>b.textContent).join(' ');const ok=norm(got).join(' ')===norm(x.s).join(' ');const fb=$('#sf-'+i);fb.hidden=false;if(ok&&!fb.dataset.ok){fb.dataset.ok=1;addXP(10)}fb.dataset.done=1;fb.innerHTML=ok?'<span class="good">Doğru! ✓</span>':`<span class="low">Henüz değil.</span> <span>Doğrusu: <span class="md">${esc(x.s)}</span></span>`;
+ if(ds.scc){const i=+ds.scc,x=E.scr[i];const got=[...$('#sa-'+i).children].map(b=>b.textContent).join(' ');const ok=norm(got).join(' ')===norm(x.s).join(' ');const fb=$('#sf-'+i);fb.hidden=false;if(ok&&!fb.dataset.ok){fb.dataset.ok=1;addXP(10)}fb.dataset.done=1;fb.dataset.p=ok?100:0;pcSave('scr','[id^="sf-"]');fb.innerHTML=ok?'<span class="good">Doğru! ✓</span>':`<span class="low">Henüz değil.</span> <span>Doğrusu: <span class="md">${esc(x.s)}</span></span>`;
   if(allDone('[id^="sf-"]')&&!isOk(cur,'scr'))mark('scr');return}
- if(ds.dcc){const i=+ds.dcc,s=E.dic[i],v=document.querySelector(`[data-dici="${i}"]`).value;const r=sim(s,v);const fb=$('#df-'+i);fb.hidden=false;if(r.p>=90&&!fb.dataset.ok){fb.dataset.ok=1;addXP(10)}fb.dataset.done=1;
+ if(ds.dcc){const i=+ds.dcc,s=E.dic[i],v=document.querySelector(`[data-dici="${i}"]`).value;const r=sim(s,v);const fb=$('#df-'+i);fb.hidden=false;if(r.p>=90&&!fb.dataset.ok){fb.dataset.ok=1;addXP(10)}fb.dataset.done=1;fb.dataset.p=r.p;pcSave('dic','[id^="df-"]');
   fb.innerHTML=`<span class="${r.p>=90?'good':r.p>=60?'mid':'low'}">%${r.p}</span> <span>${r.marks.map(([w,k])=>`<span class="${k?'w-ok':'w-no'}">${esc(w)}</span>`).join(' ')}</span>`;
   if(allDone('[id^="df-"]')&&!isOk(cur,'dic'))mark('dic');return}
  if(ds.act==='replay'){document.querySelector('#s-match .bd').firstElementChild&&(document.querySelector('#s-match .bd').innerHTML=body(cur,{id:'match'})+`<button class="next c" data-dn="match">${isOk(cur,'match')?'Tamamlandı ✓ (geri al)':'Bitirdim, sonraki adım →'}</button>`);return}
+ if(ds.act==='report'){showReport();return}
+ if(ds.act==='rpclose'){$('#rpm').hidden=true;return}
+ if(ds.act==='rpcopy'){const ta=$('#rpt');try{navigator.clipboard.writeText(ta.value).then(()=>{$('#rpmsg').textContent='Kopyalandı ✓ Şimdi bana yapıştır.'},()=>{ta.select();$('#rpmsg').textContent='Metni seçtim; uzun basıp Kopyala de.'})}catch(er){ta.select();$('#rpmsg').textContent='Metni seçtim; uzun basıp Kopyala de.'}return}
  if(ds.act==='playdia'){sayList(DAYS[Math.ceil(cur/3)-1].d.map(x=>sp(x)[0]));return}
  if(ds.act==='copyw'){const X=EX[Math.ceil(cur/3)-1];const txt=`Lütfen aşağıdaki İngilizce metnimi bir dil öğretmeni gibi düzelt: hatalarımı Türkçe açıkla, düzeltilmiş halini yaz, daha doğal ifade önerileri ver ve 10 üzerinden puan ver.\n\nGörev: ${X.w}\n\nMetnim:\n${st.notes[cur+'w']||''}`;
   try{navigator.clipboard.writeText(txt).then(()=>{$('#cpm').textContent='Kopyalandı ✓ Şimdi bana yapıştır.'},()=>{$('#cpm').textContent='Kopyalanamadı; metni seçip kendin kopyala.'})}catch(er){$('#cpm').textContent='Kopyalanamadı; metni seçip kendin kopyala.'}return}
@@ -1651,7 +1685,7 @@ document.addEventListener('click',e=>{
   q.querySelectorAll('.opts button').forEach((b,k)=>{if(k===c)b.classList.add('ok');else if(k===j)b.classList.add('no')});q.querySelector('.why').hidden=false;
   if(j===c){q.dataset.r=1;addXP(10)}
   const g=q.dataset.g,all=[...document.querySelectorAll(`.q[data-g="${g}"]`)],ans=all.filter(x=>x.dataset.a);
-  if(ans.length===all.length){const ok=all.filter(x=>x.dataset.r).length,rt=ok/all.length;$('#sc-'+g).innerHTML=`<span class="${rt>=.8?'good':rt>=.5?'mid':'low'}">${ok} / ${all.length}</span> `+(rt>=.8?'Harika!':rt>=.5?'İyi, yanlışlarını bir kez daha oku.':'Konuyu bir kez daha çalış.');st.q[cur+g]=ok;save();if(rt===1)confetti();if(!isOk(cur,g))mark(g)}
+  if(ans.length===all.length){const ok=all.filter(x=>x.dataset.r).length,rt=ok/all.length;$('#sc-'+g).innerHTML=`<span class="${rt>=.8?'good':rt>=.5?'mid':'low'}">${ok} / ${all.length}</span> `+(rt>=.8?'Harika!':rt>=.5?'İyi, yanlışlarını bir kez daha oku.':'Konuyu bir kez daha çalış.');st.q[cur+g]=ok;(st.qn=st.qn||{})[cur+g]=all.length;save();if(rt===1)confetti();if(!isOk(cur,g))mark(g)}
   return}
  const id=t.id;
  if(id==='hid'){hide=!hide;document.body.classList.toggle('hide',hide);t.setAttribute('aria-pressed',hide);t.textContent=hide?'Türkçeyi göster':'Türkçeyi gizle';return}
